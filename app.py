@@ -195,7 +195,7 @@ def create_app() -> Flask:
     def handle_api_exception(exc: Exception) -> Any:
         if isinstance(exc, HTTPException):
             if request.path.startswith("/api/"):
-                return jsonify({"ok": False, "error": exc.description}), exc.code
+                return jsonify({"ok": False, "error": exc.description, "path": request.path}), exc.code
             return exc
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": f"Server/Database error: {exc}"}), 500
