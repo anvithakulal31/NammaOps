@@ -15,12 +15,25 @@
   <canvas id="bgParticlesCanvas"></canvas>
   <main class="auth-wrapper">
     <section class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 23V9L16 17.5L25 9V23" stroke="#062219" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="16" cy="23.5" r="2.2" fill="#062219"/>
+          </svg>
+        </div>
+        <div class="auth-brand-text">
+          <span class="auth-brand-name">Namma<span>Ops</span></span>
+          <span class="auth-brand-tag">MSME Operations Copilot</span>
+        </div>
+      </div>
+
       <div id="authAlert" class="alert" role="alert"></div>
 
       <!-- 1. LOGIN VIEW -->
       <div id="view-login">
-        <h2>Sign In to NammaOps</h2>
-        <p class="auth-sub">Enter your Email ID or Username and Password to access your dashboard.</p>
+        <h2>Sign In</h2>
+        <p class="auth-sub">Access your Admin or Customer control center.</p>
         <form id="loginForm">
           <div class="form-group">
             <label for="loginIdentifier">Email ID or Username</label>
@@ -30,19 +43,23 @@
             <label for="loginPassword">Password</label>
             <input id="loginPassword" class="form-control" type="password" required placeholder="Enter your password" />
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Login</button>
+          <button type="submit" class="btn btn-primary btn-block auth-submit-btn">Sign In</button>
         </form>
         <div class="auth-links">
           <button type="button" class="link-btn" onclick="showAuthView('forgot')">Forgot Password? (Admin)</button>
-          <span style="color:#9ca3af;">Don't have an account? <button type="button" class="link-btn" onclick="showAuthView('register')">Create Account (Admin / User)</button></span>
+          <span class="auth-register-hint">New here? <button type="button" class="link-btn" onclick="showAuthView('register')">Create Account</button></span>
         </div>
 
         <div class="demo-box">
-          <strong>Demo Mode Accounts (Seeded Data):</strong><br />
-          Admin: <code>admin@opscopilot.in</code> / <code>Admin@123</code>
-          <button type="button" class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="fillDemo('admin@opscopilot.in','Admin@123')">Fill Admin</button><br />
-          Customer: <code>ananya@example.in</code> / <code>Customer@123</code>
-          <button type="button" class="btn btn-secondary btn-sm" style="margin-left:6px; margin-top:4px;" onclick="fillDemo('ananya@example.in','Customer@123')">Fill Customer</button>
+          <div class="demo-title">Demo Accounts</div>
+          <div class="demo-row">
+            <span>Admin: <code>admin@opscopilot.in</code></span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('admin@opscopilot.in','Admin@123')">Fill Admin</button>
+          </div>
+          <div class="demo-row">
+            <span>Customer: <code>ananya@example.in</code></span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('ananya@example.in','Customer@123')">Fill Customer</button>
+          </div>
         </div>
       </div>
 
