@@ -655,7 +655,18 @@ class OperationsCopilotEndToEndTests(unittest.TestCase):
         # 1. Vercel configuration & WSGI entrypoint checks
         self.assertIsNotNone(vercel_app)
         vcfg = json.loads((Path(Config.BASE_DIR) / "vercel.json").read_text(encoding="utf-8"))
-        self.assertEqual(vcfg["rewrites"][0]["destination"], "/api/index")
+        self.assertEqual(vcfg["rewrites"][0]["destination"], "/api/index?__vpath=/$1")
+
+        # Simulate Vercel edge rewrites hitting /api/index with __vpath + original query params
+        vc = vercel_app.test_client()
+        self.assertEqual(vc.get("/api/index").status_code, 302)
+        self.assertEqual(vc.get("/api/index?__vpath=/").status_code, 302)
+        self.assertEqual(vc.get("/api/index?__vpath=/login").status_code, 200)
+        vh = vc.get("/api/index?__vpath=/api/health")
+        self.assertEqual(vh.status_code, 200)
+        self.assertTrue(vh.get_json()["ok"])
+        with vc.get("/api/index?__vpath=/static/css/styles.css") as css_resp:
+            self.assertEqual(css_resp.status_code, 200)
 
         # 2. Health endpoint exposes serverless readiness metadata
         health = self.app.test_client().get("/api/health").get_json()
