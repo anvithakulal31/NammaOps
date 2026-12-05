@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaOps — Sign In</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body class="auth-body">
+  <div class="bg-ambient-layer">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+  <canvas id="bgParticlesCanvas"></canvas>
+  <main class="auth-wrapper">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-pill">Agentic AI for Indian MSMEs</div>
+        <h1>NammaOps</h1>
+        <p>Run your shop operations, GST billing, stock replenishment, and customer discovery through coordinated AI agents using text, voice, and images.</p>
+        <div class="auth-features">
+          <div>10 Specialized AI Agents + RBAC Confirmation Gate</div>
+          <div>Multilingual Support: English, Kannada, Hindi &amp; Tulu</div>
+          <div>Real-Time MySQL Inventory, PDF Invoices &amp; Sandbox Payments</div>
+          <div>Nearby Verified Shop Discovery &amp; Pickup Reservations</div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#94a3b8; margin-top:20px;">
+        Secure Role-Based Access • Admin &amp; Customer Control Centers
+      </div>
+    </section>
+
+    <section class="auth-card">
+      <div id="authAlert" class="alert" role="alert"></div>
+
+      <!-- 1. LOGIN VIEW -->
+      <div id="view-login">
+        <h2>Sign In to NammaOps</h2>
+        <p class="auth-sub">Enter your Email ID or Username and Password to access your dashboard.</p>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginIdentifier">Email ID or Username</label>
+            <input id="loginIdentifier" class="form-control" type="text" required placeholder="e.g. admin@opscopilot.in or rajesh_owner" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" class="form-control" type="password" required placeholder="Enter your password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+        <div class="auth-links">
+          <button type="button" class="link-btn" onclick="showAuthView('forgot')">Forgot Password? (Admin)</button>
+          <span style="color:#9ca3af;">Don't have an account? <button type="button" class="link-btn" onclick="showAuthView('register')">Create Account (Admin / User)</button></span>
+        </div>
+
+        <div class="demo-box">
+          <strong>Demo Mode Accounts (Seeded Data):</strong><br />
+          Admin: <code>admin@opscopilot.in</code> / <code>Admin@123</code>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="fillDemo('admin@opscopilot.in','Admin@123')">Fill Admin</button><br />
+          Customer: <code>ananya@example.in</code> / <code>Customer@123</code>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-left:6px; margin-top:4px;" onclick="fillDemo('ananya@example.in','Customer@123')">Fill Customer</button>
+        </div>
+      </div>
+
+      <!-- 2. UNIFIED CREATE ACCOUNT VIEW (USER / ADMIN) -->
+      <div id="view-register" style="display:none;">
+        <h2>Create Account</h2>
+        <p class="auth-sub">Choose your account type (User or Admin) and fill in your details.</p>
+        <form id="registerUnifiedForm">
+          <div class="form-group">
+            <label for="regAccountType">Account Type</label>
+            <select id="regAccountType" class="form-control" onchange="toggleRegisterRoleFields()">
+              <option value="user">User / Customer</option>
+              <option value="admin">Admin / Business Owner (Requires Verification)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regUsername">Username</label>
+            <input id="regUsername" class="form-control" type="text" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email ID</label>
+            <input id="regEmail" class="form-control" type="email" required />
+          </div>
+
+          <div id="adminExtraFields" style="display:none; padding:10px 12px; border:1px solid rgba(52,211,153,0.28); border-radius:10px; margin-bottom:14px; background:rgba(16,185,129,0.06);">
+            <div class="form-group">
+              <label for="admBusinessName">Business / Shop Name (used on print bills)</label>
+              <input id="admBusinessName" class="form-control" type="text" placeholder="e.g. Sri Ganesh Enterprises" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label for="admBusinessAddress">Business Address</label>
+                <input id="admBusinessAddress" class="form-control" type="text" placeholder="Shop street &amp; city" />
+              </div>
+              <div class="form-group">
+                <label for="admBusinessPhone">Contact Number</label>
+                <input id="admBusinessPhone" class="form-control" type="text" placeholder="+91-98..." />
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+              <div class="form-group" style="flex:1; min-width:160px; margin-bottom:0;">
+                <label for="admRegOtp">Admin Email OTP</label>
+                <input id="admRegOtp" class="form-control" type="text" maxlength="6" placeholder="6-digit OTP" />
+              </div>
+              <button type="button" class="btn btn-secondary" onclick="sendAdminRegOtp()">Send Admin OTP</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" class="form-control" type="password" minlength="6" required />
+          </div>
+          <div class="form-group">
+            <label for="regConfirmPassword">Confirm Password</label>
+            <input id="regConfirmPassword" class="form-control" type="password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Register</button>
+        </form>
+        <div class="auth-links">
+          <button type="button" class="link-btn" onclick="showAuthView('login')">← Back to Login</button>
+        </div>
+      </div>
+
+      <!-- 4. ADMIN FORGOT PASSWORD VIEW -->
+      <div id="view-forgot" style="display:none;">
+        <h2>Admin Password Recovery</h2>
+        <p class="auth-sub">Recover your admin account via time-limited email OTP verification.</p>
+
+        <div id="otpStep1">
+          <div class="form-group">
+            <label for="forgotEmail">Registered Admin Email</label>
+            <input id="forgotEmail" class="form-control" type="email" placeholder="admin@opscopilot.in" />
+          </div>
+          <button type="button" class="btn btn-primary btn-block" onclick="sendAdminOtp()">Send OTP</button>
+        </div>
+
+        <div id="otpStep2" style="display:none; margin-top:14px;">
+          <div class="form-group">
+            <label for="forgotOtp">Enter 6-Digit Email OTP</label>
+            <input id="forgotOtp" class="form-control" type="text" maxlength="6" placeholder="Check your email inbox" />
+          </div>
+          <button type="button" class="btn btn-primary btn-block" onclick="verifyAdminOtp()">Verify OTP</button>
+        </div>
+
+        <div id="otpStep3" style="display:none; margin-top:14px;">
+          <div class="form-group">
+            <label for="newAdminPw">New Password</label>
+            <input id="newAdminPw" class="form-control" type="password" minlength="6" />
+          </div>
+          <div class="form-group">
+            <label for="confirmNewAdminPw">Confirm New Password</label>
+            <input id="confirmNewAdminPw" class="form-control" type="password" minlength="6" />
+          </div>
+          <button type="button" class="btn btn-success btn-block" onclick="resetAdminPassword()">Save Updated Password</button>
+        </div>
+
+        <div class="auth-links">
+          <button type="button" class="link-btn" onclick="showAuthView('login')">← Back to Login</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/bg_animation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

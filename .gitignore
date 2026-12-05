@@ -1,0 +1,33 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Runtime logs, databases & generated files
+logs/*
+!logs/.gitkeep
+generated_files/invoices/*.pdf
+generated_files/reports/*.pdf
+generated_files/reports/*.xlsx
+generated_files/uploads/*
+!generated_files/**/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+
+# Vercel & IDE
+.vercel/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

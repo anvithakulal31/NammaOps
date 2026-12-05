@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaOps — Customer Shopping &amp; Discovery</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  {% if google_maps_key %}
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}"></script>
+  {% endif %}
+</head>
+<body>
+  <div class="bg-ambient-layer">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+  <canvas id="bgParticlesCanvas"></canvas>
+  <div class="app-shell">
+    <aside class="sidebar" id="custSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-badge">NO</div>
+        <div>
+          <div style="font-weight:800; font-size:0.98rem;">NammaOps</div>
+          <div style="font-size:0.72rem; color:#94a3b8;">Smart Local Shopping</div>
+        </div>
+      </div>
+
+      <button class="nav-item active" onclick="showCustSection('assistant', this)">🤖 <span data-i18n="custAssistant">AI Shopping Assistant</span></button>
+      <button class="nav-item" onclick="showCustSection('stocks', this)">📦 <span data-i18n="availableStocks">Available Stocks</span></button>
+      <button class="nav-item" onclick="showCustSection('search', this)">🔍 <span data-i18n="productSearch">Product Search</span></button>
+      <button class="nav-item" onclick="showCustSection('shops', this)">📍 <span data-i18n="nearbyShops">Nearby Shops</span></button>
+      <button class="nav-item" onclick="showCustSection('orders', this)">🛍️ <span data-i18n="bookingsOrders">Bookings &amp; Orders</span></button>
+      <button class="nav-item" onclick="showCustSection('payments', this)">💳 <span data-i18n="payments">Payments</span></button>
+      <button class="nav-item" onclick="showCustSection('feedback', this)">⭐ <span data-i18n="feedbackRatings">Ratings &amp; Feedback</span></button>
+      <button class="nav-item" onclick="showCustSection('profile', this)">👤 <span data-i18n="profile">Profile</span></button>
+
+      <div style="margin-top:auto; padding-top:16px; border-top:1px solid rgba(255,255,255,0.1); font-size:0.75rem; color:#94a3b8;">
+        Map Engine: <strong style="color:#fbbf24;">{{ 'Google Maps Live' if google_maps_key else 'Demo Map Mode' }}</strong>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="btn btn-secondary btn-sm mobile-toggle" onclick="document.getElementById('custSidebar').classList.toggle('open')">☰</button>
+        <div class="search-wrap" style="display:flex; gap:8px;">
+          <input id="topProductSearch" class="form-control" type="search" placeholder="AI Product Search: e.g. Blue Pen, Notebook, Rice..." onkeydown="if(event.key==='Enter') quickSearchFromTopbar()" />
+          <button class="btn btn-primary btn-sm" onclick="quickSearchFromTopbar()">Search</button>
+        </div>
+
+        <div class="topbar-actions">
+          <select id="custLocationPreset" class="form-control" style="width:auto; padding:6px 10px;" onchange="updateUserLocationPreset()">
+            <option value="12.9784,77.6408">📍 Indiranagar</option>
+            <option value="12.9756,77.6066">📍 MG Road</option>
+            <option value="12.9299,77.5838">📍 Jayanagar</option>
+            <option value="13.0031,77.5643">📍 Malleswaram</option>
+          </select>
+
+          <select id="custLanguage" class="form-control" style="width:auto; padding:6px 10px;" onchange="changeCustLanguage(this.value)">
+            <option value="en" {{ 'selected' if language=='en' }}>English</option>
+            <option value="kn" {{ 'selected' if language=='kn' }}>ಕನ್ನಡ (Kannada)</option>
+            <option value="hi" {{ 'selected' if language=='hi' }}>हिन्दी (Hindi)</option>
+            <option value="tcy" {{ 'selected' if language=='tcy' }}>ತುಳು (Tulu)</option>
+          </select>
+
+          <button class="btn btn-secondary btn-sm" onclick="toggleCustNotifs()">🔔 (<span id="custNotifBadge">0</span>)</button>
+          <span class="pill-badge">👤 {{ username }}</span>
+          <button class="btn btn-danger btn-sm" onclick="logoutCust()" data-i18n="logout">Logout</button>
+        </div>
+      </header>
+
+      <main class="content-body">
+        <div id="custNotifDrawer" class="card" style="display:none; border-left:4px solid #10b981;">
+          <div class="card-header"><div class="card-title">Your Notifications</div><button class="btn btn-secondary btn-sm" onclick="toggleCustNotifs()">Close</button></div>
+          <div id="custNotifList"></div>
+        </div>
+
+        <!-- 1. AI SHOPPING ASSISTANT -->
+        <section id="csec-assistant" class="section-panel active">
+          <div class="assistant-box">
+            <div class="assistant-head">
+              <div>
+                <strong>AI Shopping &amp; Booking Assistant</strong>
+                <div style="font-size:0.75rem; color:#a7f3d0;">Find nearby stock, compare prices, reserve pickups &amp; check order status</div>
+              </div>
+              <label style="font-size:0.8rem; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="custVoiceReply" checked /> Voice Reply
+              </label>
+            </div>
+            <div class="chat-messages" id="custChatMessages"></div>
+            <div class="chips-row">
+              <button class="chip-btn" onclick="custSuggest('What stocks are available right now?')">Available stocks</button>
+              <button class="chip-btn" onclick="custSuggest('Where can I find blue pens near me?')">Find blue pens near me</button>
+              <button class="chip-btn" onclick="custSuggest('Which shop has 20 notebooks available?')">20 notebooks availability</button>
+              <button class="chip-btn" onclick="custSuggest('Show me stationery shops nearby.')">Nearby stationery shops</button>
+              <button class="chip-btn" onclick="custSuggest('Book 5 blue pens from the nearest shop.')">Book 5 blue pens</button>
+              <button class="chip-btn" onclick="custSuggest('Show my previous orders.')">Previous orders</button>
+              <button class="chip-btn" onclick="custSuggest('Check my payment status.')">Payment status</button>
+            </div>
+            <div class="chat-input-bar">
+              <input type="file" id="custAssistantFile" accept="image/*" style="max-width:160px; font-size:0.78rem;" />
+              <input type="text" id="custChatInput" class="form-control" placeholder="Ask about products, nearby shops, bookings..." onkeydown="if(event.key==='Enter') sendCustChat()" />
+              <button class="btn btn-secondary btn-sm" onclick="startCustVoice()">🎤 Speak</button>
+              <button class="btn btn-primary btn-sm" onclick="sendCustChat()">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AVAILABLE STOCKS CATALOG -->
+        <section id="csec-stocks" class="section-panel">
+          <div id="custStocksKpis" class="kpi-grid"></div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Live Available Stocks Across Registered Shops</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input id="stockSearchFilter" class="form-control" style="width:190px;" placeholder="Filter by item..." oninput="loadCustomerStocks()" />
+                <select id="stockShopFilter" class="form-control" style="width:185px;" onchange="loadCustomerStocks()">
+                  <option value="">All Registered Shops</option>
+                </select>
+                <select id="stockCategoryFilter" class="form-control" style="width:155px;" onchange="loadCustomerStocks()">
+                  <option value="">All Categories</option>
+                  <option value="Stationery">Stationery</option>
+                  <option value="Grocery">Grocery</option>
+                  <option value="Electricals">Electricals</option>
+                </select>
+                <label style="font-size:0.82rem; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                  <input type="checkbox" id="stockInOnlyToggle" checked onchange="loadCustomerStocks()" /> In Stock Only
+                </label>
+              </div>
+            </div>
+            <div id="custStocksGrid" class="product-grid"></div>
+          </div>
+        </section>
+
+        <!-- 3. AI PRODUCT SEARCH -->
+        <section id="csec-search" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Smart Product Search Across Registered Shops</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="prodSearchInput" class="form-control" style="width:240px;" value="Pen" placeholder="Search product (e.g. Pen, Rice, Bulb)" />
+                <input id="prodMinQty" class="form-control" type="number" style="width:110px;" value="1" min="1" title="Minimum Quantity" />
+                <button class="btn btn-primary" onclick="searchProducts()">Find Nearest &amp; Available</button>
+              </div>
+            </div>
+            <div id="nearestHighlight" style="margin-bottom:14px;"></div>
+            <div id="productSearchResults" class="product-grid"></div>
+          </div>
+        </section>
+
+        <!-- 3. NEARBY SHOPS & MAP -->
+        <section id="csec-shops" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Nearby Shops &amp; Interactive Map</div>
+              <div style="display:flex; gap:8px;">
+                <select id="shopCategoryFilter" class="form-control" style="width:200px;" onchange="loadNearbyShops()">
+                  <option value="">All Categories</option>
+                  <option value="Stationery">Stationery</option>
+                  <option value="Grocery">Grocery &amp; Kirana</option>
+                  <option value="Electricals">Electricals</option>
+                </select>
+                <span id="mapModeBadge" class="pill-badge"></span>
+              </div>
+            </div>
+            <div id="shopsMapContainer" class="map-container"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Registered Platform Shops (Verified Live Inventory)</div></div>
+              <div id="registeredShopsList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">External Map Listings (Inventory Not Connected)</div></div>
+              <div id="externalShopsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. BOOKINGS & ORDERS -->
+        <section id="csec-orders" class="section-panel">
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Pickup Reservations (Bookings)</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Product</th><th>Shop</th><th>Qty</th><th>Total</th><th>Status</th><th>Pickup By</th><th>Action</th></tr></thead>
+                <tbody id="custBookingsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Orders</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Order #</th><th>Shop</th><th>Status</th><th>Total</th><th>Date</th><th>Payment</th></tr></thead>
+                <tbody id="custOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PAYMENTS (SANDBOX) -->
+        <section id="csec-payments" class="section-panel">
+          <div class="card" id="sandboxCheckoutCard" style="display:none; border-left:4px solid #10b981;">
+            <div class="card-header"><div class="card-title">Sandbox Payment Checkout</div></div>
+            <div id="sandboxCheckoutInfo" style="margin-bottom:12px;"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <select id="sandboxMethod" class="form-control" style="width:200px;">
+                <option value="upi_sandbox">UPI Sandbox (Demo)</option>
+                <option value="card_sandbox">Card Sandbox (No Card Stored)</option>
+                <option value="netbanking_sandbox">Netbanking Sandbox</option>
+              </select>
+              <button class="btn btn-success" onclick="completeSandboxPayment('paid')">Simulate Successful Payment</button>
+              <button class="btn btn-danger" onclick="completeSandboxPayment('failed')">Simulate Failed Payment</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Payment History &amp; Digital Receipts</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Txn Ref</th><th>Order #</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="custPaymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. RATINGS & FEEDBACK -->
+        <section id="csec-feedback" class="section-panel">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Submit Feedback / Complaint</div></div>
+              <form id="feedbackForm" style="display:grid; gap:10px;">
+                <textarea id="fbMessage" class="form-control" rows="3" placeholder="Share praise, a suggestion, or a complaint (AI auto-categorizes)..." required></textarea>
+                <button type="submit" class="btn btn-primary">Submit Feedback</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Rate a Registered Shop</div></div>
+              <form id="ratingForm" style="display:grid; gap:10px;">
+                <select id="rateShopId" class="form-control">
+                  <option value="1">ABC Stationery &amp; Office Mart</option>
+                  <option value="2">Sri Lakshmi Kirana &amp; Provisions</option>
+                  <option value="3">Namma Hardware &amp; Electricals</option>
+                </select>
+                <select id="rateValue" class="form-control">
+                  <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
+                  <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
+                  <option value="3">⭐⭐⭐ (3 - Average)</option>
+                  <option value="2">⭐⭐ (2 - Poor)</option>
+                  <option value="1">⭐ (1 - Very Poor)</option>
+                </select>
+                <input id="rateReview" class="form-control" placeholder="Short review comment" />
+                <button type="submit" class="btn btn-primary">Submit Rating</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Previous Feedback</div></div>
+            <div id="myFeedbackList"></div>
+          </div>
+        </section>
+
+        <!-- 7. CUSTOMER PROFILE -->
+        <section id="csec-profile" class="section-panel">
+          <div class="card" style="max-width:560px;">
+            <div class="card-header"><div class="card-title">Customer Profile &amp; Delivery Location</div></div>
+            <form id="profileForm" style="display:grid; gap:12px;">
+              <div class="form-group"><label>Name</label><input id="profName" class="form-control" required /></div>
+              <div class="form-group"><label>Phone</label><input id="profPhone" class="form-control" /></div>
+              <div class="form-group"><label>Address</label><input id="profAddress" class="form-control" /></div>
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    window.GOOGLE_MAPS_KEY = {{ google_maps_key|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/bg_animation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+</body>
+</html>

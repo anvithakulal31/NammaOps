@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaOps — Admin Control Center</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="bg-ambient-layer">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+  <canvas id="bgParticlesCanvas"></canvas>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="adminSidebar">
+      <div class="sidebar-logo">
+        <div class="logo-badge">NO</div>
+        <div>
+          <div style="font-weight:800; font-size:0.98rem;">NammaOps</div>
+          <div style="font-size:0.72rem; color:#94a3b8;">Admin Control Center</div>
+        </div>
+      </div>
+
+      <button class="nav-item active" onclick="showAdminSection('overview', this)">📊 <span data-i18n="overview">Overview</span></button>
+      <button class="nav-item" onclick="showAdminSection('assistant', this)">🤖 <span data-i18n="assistant">AI Assistant</span></button>
+      <button class="nav-item" onclick="showAdminSection('inventory', this)">📦 <span data-i18n="inventory">Inventory</span></button>
+      <button class="nav-item" onclick="showAdminSection('orders', this)">🧾 <span data-i18n="orders">Orders</span></button>
+      <button class="nav-item" onclick="showAdminSection('billing', this)">🧮 <span data-i18n="billing">Billing &amp; Invoices</span></button>
+      <button class="nav-item" onclick="showAdminSection('payments', this)">💳 <span data-i18n="payments">Payments</span></button>
+      <button class="nav-item" onclick="showAdminSection('analytics', this)">📈 <span data-i18n="analytics">Sales &amp; Analytics</span></button>
+      <button class="nav-item" onclick="showAdminSection('customers', this)">👥 <span data-i18n="customers">Customers</span></button>
+      <button class="nav-item" onclick="showAdminSection('reports', this)">📑 <span data-i18n="reports">Reports</span></button>
+      <button class="nav-item" onclick="showAdminSection('print', this)">🖨️ <span data-i18n="print">Print Center</span></button>
+      <button class="nav-item" onclick="showAdminSection('logs', this)">🛡️ <span data-i18n="logs">Agent Logs</span></button>
+
+      <div style="margin-top:auto; padding-top:16px; border-top:1px solid rgba(255,255,255,0.1); font-size:0.75rem; color:#94a3b8;">
+        AI Mode: <strong style="color:#fbbf24;">{{ 'Live LLM Tool-Calling' if llm_live else 'Demo Agentic Engine' }}</strong>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <button class="btn btn-secondary btn-sm mobile-toggle" onclick="document.getElementById('adminSidebar').classList.toggle('open')">☰</button>
+        <div class="search-wrap">
+          <input id="globalSearchInput" class="form-control" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Global AI Search: products, orders, customers, invoices..." oninput="runGlobalSearch()" />
+          <div id="globalSearchResults" class="search-results-dropdown"></div>
+        </div>
+
+        <div class="topbar-actions">
+          <select id="adminLanguage" class="form-control" style="width:auto; padding:6px 10px;" onchange="changeAdminLanguage(this.value)">
+            <option value="en" {{ 'selected' if language=='en' }}>English</option>
+            <option value="kn" {{ 'selected' if language=='kn' }}>ಕನ್ನಡ (Kannada)</option>
+            <option value="hi" {{ 'selected' if language=='hi' }}>हिन्दी (Hindi)</option>
+            <option value="tcy" {{ 'selected' if language=='tcy' }}>ತುಳು (Tulu)</option>
+          </select>
+
+          <button id="globalVoiceBtn" class="btn btn-primary btn-sm" onclick="startGlobalVoiceAssistant()">🎙️ Voice Copilot</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleNotificationsDrawer()">🔔 Alerts (<span id="notifBadge">0</span>)</button>
+          <span class="pill-badge">👤 {{ username }} (Admin)</span>
+          <button class="btn btn-danger btn-sm" onclick="logoutUser()" data-i18n="logout">Logout</button>
+        </div>
+      </header>
+
+      <main class="content-body">
+        <!-- Global AI Voice Note & Auto-Navigation Banner -->
+        <div id="voiceNoteBanner" class="card voice-note-banner" style="display:none; border-left:4px solid #34d399;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span id="voiceWaveIndicator" class="voice-wave"><span></span><span></span><span></span><span></span></span>
+              <strong id="voiceBannerTitle" style="color:#34d399;">AI Voice Assistant</strong>
+              <span id="voiceNavBadge" class="badge badge-info" style="display:none;"></span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="replayVoiceBtn" class="btn btn-secondary btn-sm" onclick="replayLastVoiceNote()" style="display:none;">🔊 Play Voice Note</button>
+              <button id="stopVoiceBtn" class="btn btn-secondary btn-sm" onclick="stopSpeaking()" style="display:none;">⏹️ Stop</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('voiceNoteBanner').style.display='none'">Dismiss</button>
+            </div>
+          </div>
+          <div id="voiceHeardLine" style="font-size:0.82rem; color:#fbbf24; margin-bottom:4px;"></div>
+          <div id="voiceReplyText" style="font-size:0.92rem; white-space:pre-wrap;"></div>
+          <div id="voiceBannerExtras" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- Notifications Banner/Drawer -->
+        <div id="notificationsDrawer" class="card" style="display:none; border-left:4px solid #f59e0b;">
+          <div class="card-header">
+            <div class="card-title">Business Notifications &amp; Low-Stock Alerts</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="markAllRead()">Mark All Read</button>
+              <button class="btn btn-secondary btn-sm" onclick="toggleNotificationsDrawer()">Close</button>
+            </div>
+          </div>
+          <div id="notificationsList"></div>
+        </div>
+
+        <!-- SECTION 1: OVERVIEW -->
+        <section id="sec-overview" class="section-panel active">
+          <div class="kpi-grid" id="overviewCards"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Daily Sales Revenue (Last 7 Days)</div></div>
+              <canvas id="dailyChart" height="170"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Weekly Sales Trend</div></div>
+              <canvas id="weeklyChart" height="170"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Monthly Revenue Growth</div></div>
+              <canvas id="monthlyChart" height="170"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Inventory Status &amp; Top Products</div></div>
+              <div id="invStatusSummary" style="margin-bottom:12px;"></div>
+              <div id="topProductsList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Recent Orders</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Order #</th><th>Customer</th><th>Shop</th><th>Status</th><th>Total</th><th>Date</th></tr></thead>
+                <tbody id="recentOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: AI ASSISTANT -->
+        <section id="sec-assistant" class="section-panel">
+          <div class="assistant-box">
+            <div class="assistant-head">
+              <div>
+                <strong data-i18n="assistantTitle">NammaOps AI Assistant</strong>
+                <div style="font-size:0.75rem; color:#a7f3d0;">Central 11-Agent Orchestrator • Text, Voice &amp; Image/File Control</div>
+              </div>
+              <label style="font-size:0.8rem; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="voiceReplyToggle" checked /> Voice Reply
+              </label>
+            </div>
+
+            <div class="chat-messages" id="adminChatMessages"></div>
+
+            <div class="chips-row">
+              <button class="chip-btn" onclick="sendSuggestedCmd('Add 50 blue pens to inventory.')">+ Add 50 blue pens</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Which products are running out of stock?')">Low stock items</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Generate the invoice for order 105.')">Invoice order 105</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Show me today\'s total sales.')">Today's sales</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Find customers who have pending payments.')">Pending payments</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Generate today\'s sales report.')">Today's report</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Update the price of notebooks to 40 rupees.')">Price update (Confirm)</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Send the invoice for order 105 to the customer.')">Send invoice (Confirm)</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Print today\'s sales report.')">🖨️ Print sales report</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Print the invoice for order 105.')">🖨️ Print invoice 105</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Print the payment receipt.')">🖨️ Print receipt</button>
+              <button class="chip-btn" onclick="sendSuggestedCmd('Print the current inventory list.')">🖨️ Print inventory</button>
+            </div>
+
+            <div class="chat-input-bar">
+              <input type="file" id="adminAssistantFile" accept="image/*,.csv,.txt,.json" style="max-width:170px; font-size:0.78rem;" />
+              <input type="text" id="adminChatInput" class="form-control" data-i18n-placeholder="askPlaceholder" placeholder="Type or speak a business command..." onkeydown="if(event.key==='Enter') sendAdminChat()" />
+              <button class="btn btn-secondary btn-sm" id="adminVoiceBtn" onclick="startAdminVoice()">🎤 <span data-i18n="voice">Speak</span></button>
+              <button class="btn btn-primary btn-sm" onclick="sendAdminChat()" data-i18n="send">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: INVENTORY & STOCKS -->
+        <section id="sec-inventory" class="section-panel">
+          <div id="stockKpiGrid" class="kpi-grid"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Add New Product to Stock</div>
+              <button type="button" id="toggleAddShopBtn" class="btn btn-outline btn-sm" onclick="toggleAddShopForm()">+ Add Shop / Branch</button>
+            </div>
+            <div id="addShopCard" style="display:none; margin-bottom:14px; padding:14px; border:1px dashed var(--accent); border-radius:10px; background:rgba(16,185,129,0.06);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:13px; color:var(--accent-light);">Register New Shop / Branch for Your Account</strong>
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleAddShopForm(false)">Close</button>
+              </div>
+              <form id="addShopForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+                <input id="newShopName" class="form-control" placeholder="Shop / Branch Name" required />
+                <input id="newShopCategory" class="form-control" placeholder="Category (e.g. Grocery)" value="General MSME" />
+                <input id="newShopCity" class="form-control" placeholder="City" value="Bengaluru" />
+                <input id="newShopAddress" class="form-control" placeholder="Address" value="Bengaluru, India" />
+                <input id="newShopPhone" class="form-control" placeholder="Phone (+91...)" />
+                <button type="submit" class="btn btn-primary">Save Shop</button>
+              </form>
+            </div>
+            <div id="inventoryAlert" class="alert"></div>
+            <form id="addProductForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+              <input id="prodName" class="form-control" placeholder="Product Name" required />
+              <input id="prodCategory" class="form-control" placeholder="Category (e.g. Stationery)" required />
+              <select id="prodShopId" class="form-control" required></select>
+              <input id="prodBuyPrice" class="form-control" type="number" step="0.01" placeholder="Purchase Price (₹)" required />
+              <input id="prodSellPrice" class="form-control" type="number" step="0.01" placeholder="Selling Price (₹)" required />
+              <input id="prodQty" class="form-control" type="number" placeholder="Available Qty" required />
+              <input id="prodUnit" class="form-control" placeholder="Unit (pcs/kg/box)" value="pcs" />
+              <input id="prodGst" class="form-control" type="number" step="0.5" placeholder="GST %" value="18" />
+              <input id="prodThreshold" class="form-control" type="number" placeholder="Low Alert Threshold" value="15" />
+              <input id="prodBin" class="form-control" placeholder="Shelf / Location" value="Main Shelf" />
+              <button type="submit" class="btn btn-primary">+ Add Stock Item</button>
+            </form>
+          </div>
+
+          <div id="editStockCard" class="card" style="display:none; border-left:4px solid #fbbf24;">
+            <div class="card-header">
+              <div class="card-title">Edit Stock &amp; Pricing: <span id="editProdTitle"></span></div>
+              <button class="btn btn-secondary btn-sm" onclick="closeEditStock()">Close</button>
+            </div>
+            <form id="editStockForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+              <input type="hidden" id="editProdId" />
+              <div class="form-group" style="margin:0;"><label>Selling Price (₹)</label><input id="editSellPrice" class="form-control" type="number" step="0.01" required /></div>
+              <div class="form-group" style="margin:0;"><label>Purchase Price (₹)</label><input id="editBuyPrice" class="form-control" type="number" step="0.01" required /></div>
+              <div class="form-group" style="margin:0;"><label>Available Qty</label><input id="editQty" class="form-control" type="number" min="0" required /></div>
+              <div class="form-group" style="margin:0;"><label>Reorder Threshold</label><input id="editThreshold" class="form-control" type="number" min="0" required /></div>
+              <div class="form-group" style="margin:0;"><label>Shelf / Bin</label><input id="editBin" class="form-control" /></div>
+              <div style="display:flex; align-items:flex-end;"><button type="submit" class="btn btn-success btn-block">Save Stock Changes</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Live Inventory &amp; Restocking Alerts</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="invFilterInput" class="form-control" style="width:190px;" placeholder="Filter products..." oninput="loadInventory()" />
+                <select id="invShopFilter" class="form-control" style="width:180px;" onchange="loadInventory()">
+                  <option value="">All Shops</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" onclick="loadInventory(false)">All Stock</button>
+                <button class="btn btn-secondary btn-sm" onclick="loadInventory(true)">Low / Out of Stock</button>
+                <button class="btn btn-primary btn-sm" onclick="openQuickPrint('product_price_list')">🖨️ Print Price List</button>
+                <button class="btn btn-primary btn-sm" onclick="openQuickPrint('inventory_sheet')">🖨️ Print Stock Report</button>
+              </div>
+            </div>
+            <div id="restockBanner" style="margin-bottom:12px;"></div>
+            <div id="velocityBanner" style="margin-bottom:12px;"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Shop</th><th>Shelf</th><th>Buy (₹)</th><th>Sell (₹)</th><th>Qty</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="inventoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: ORDERS -->
+        <section id="sec-orders" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Order Management</div>
+              <select id="orderStatusFilter" class="form-control" style="width:180px;" onchange="loadOrders()">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Order #</th><th>Customer</th><th>Shop</th><th>Items</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead>
+                <tbody id="ordersBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Customer Pickup Bookings</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Customer</th><th>Product</th><th>Shop</th><th>Qty</th><th>Total</th><th>Status</th><th>Print</th></tr></thead>
+                <tbody id="bookingsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 5: BILLING & INVOICES -->
+        <section id="sec-billing" class="section-panel">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Generate GST Invoice</div></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input id="invOrderIdInput" class="form-control" style="width:200px;" placeholder="Order ID or # (e.g. 105)" value="105" />
+              <input id="invDiscountInput" class="form-control" style="width:180px;" type="number" step="0.01" placeholder="Discount (₹)" value="0" />
+              <button class="btn btn-primary" onclick="generateInvoiceNow()">Generate PDF Invoice</button>
+              <button class="btn btn-secondary" onclick="openQuickPrint('gst_invoice', document.getElementById('invOrderIdInput').value)">🖨️ Print GST Invoice</button>
+            </div>
+            <div id="invoiceGenResult" style="margin-top:12px;"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Invoice History</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Invoice #</th><th>Order #</th><th>Customer</th><th>Subtotal</th><th>GST</th><th>Total</th><th>Shared Via</th><th>Actions</th></tr></thead>
+                <tbody id="invoicesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 6: PAYMENTS -->
+        <section id="sec-payments" class="section-panel">
+          <div id="paymentSummaryRow" class="kpi-grid"></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Payment Transactions</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Txn Ref</th><th>Order #</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="paymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 7: ANALYTICS & EXPENSES -->
+        <section id="sec-analytics" class="section-panel">
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px;">
+            <button class="btn btn-secondary btn-sm" onclick="openQuickPrint('daily_sales_report')">🖨️ Print Daily Sales Report</button>
+            <button class="btn btn-primary btn-sm" onclick="openQuickPrint('monthly_business_report')">🖨️ Print Monthly Turnover Report</button>
+          </div>
+          <div id="analyticsKpis" class="kpi-grid"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Record Business Expense</div></div>
+              <form id="expenseForm" style="display:grid; gap:10px;">
+                <input id="expCategory" class="form-control" placeholder="Category (Rent, Utilities, Logistics)" required />
+                <input id="expDesc" class="form-control" placeholder="Description" required />
+                <input id="expAmount" class="form-control" type="number" step="0.01" placeholder="Amount (₹)" required />
+                <button type="submit" class="btn btn-primary">Save Expense</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Recorded Expenses</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Category</th><th>Description</th><th>Amount</th><th>Date</th></tr></thead>
+                  <tbody id="expensesBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 8: CUSTOMERS & FEEDBACK -->
+        <section id="sec-customers" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Customers &amp; Purchase Patterns</div>
+              <button class="btn btn-secondary btn-sm" onclick="openQuickPrint('customer_detail', 'all')">🖨️ Print Customer List</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Frequent Products</th><th>Print</th></tr></thead>
+                <tbody id="customersBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">AI-Categorized Customer Feedback &amp; Ratings</div>
+              <div id="feedbackBadges"></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Category</th><th>Sentiment</th><th>Message</th><th>Date</th></tr></thead>
+                <tbody id="feedbackBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 9: REPORTS -->
+        <section id="sec-reports" class="section-panel">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Generate Downloadable Business Reports (PDF &amp; Excel)</div></div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+              <select id="reportTypeSelect" class="form-control" style="width:240px;">
+                <option value="daily_sales">Daily Sales Report</option>
+                <option value="weekly_business">Weekly Business Report</option>
+                <option value="monthly_turnover">Monthly Turnover Report</option>
+                <option value="inventory">Inventory Report</option>
+                <option value="orders">Order Report</option>
+                <option value="payments">Payment Report</option>
+                <option value="customers">Customer Report</option>
+              </select>
+              <button class="btn btn-primary" onclick="exportReport('pdf')">Export PDF</button>
+              <button class="btn btn-success" onclick="exportReport('excel')">Export Excel (.xlsx)</button>
+              <button class="btn btn-secondary" onclick="printSelectedReport()">🖨️ Print Report</button>
+            </div>
+            <div id="reportDownloadResult" style="margin-top:14px;"></div>
+          </div>
+        </section>
+
+        <!-- SECTION 10: AI PRINT CENTER -->
+        <section id="sec-print" class="section-panel">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Printer Connection &amp; Device Selection</div>
+                <span id="printerStatusBadge" class="badge badge-info">Checking...</span>
+              </div>
+              <div style="display:grid; gap:10px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" onclick="connectPrinters()">🔄 Connect / Detect Printers</button>
+                  <button class="btn btn-secondary btn-sm" onclick="connectQzTray()">⚡ Connect QZ Tray Agent</button>
+                  <button class="btn btn-secondary btn-sm" onclick="runTestPrint()">🧪 Test Print</button>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="printerChannelSelect">Printing Mode</label>
+                  <select id="printerChannelSelect" class="form-control" onchange="onPrinterChannelChange()">
+                    <option value="browser_print">Browser Print Dialog (window.print fallback)</option>
+                    <option value="os_spooler">Direct OS Printer Spooler (USB / Network)</option>
+                    <option value="qz_tray">QZ Tray Local Printing Agent (Thermal / Raw)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="selectedPrinterDropdown">Select Printer</label>
+                  <select id="selectedPrinterDropdown" class="form-control"></select>
+                </div>
+                <div id="printerDiagnosticMsg" style="font-size:0.82rem; color:#475569;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Print Settings</div>
+                <button class="btn btn-success btn-sm" onclick="savePrintSettings()">Save Settings</button>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px;">
+                <div class="form-group" style="margin:0;">
+                  <label>Paper Size</label>
+                  <select id="printPaperSize" class="form-control" onchange="refreshPrintPreview()">
+                    <option value="A4">A4 Paper</option>
+                    <option value="A5">A5 Paper</option>
+                    <option value="thermal_80mm">Thermal Receipt (80mm)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Orientation</label>
+                  <select id="printOrientation" class="form-control" onchange="refreshPrintPreview()">
+                    <option value="portrait">Portrait</option>
+                    <option value="landscape">Landscape</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Copies</label>
+                  <input id="printCopies" class="form-control" type="number" min="1" max="20" value="1" />
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Color Mode</label>
+                  <select id="printColorMode" class="form-control" onchange="refreshPrintPreview()">
+                    <option value="color">Color Printing</option>
+                    <option value="bw">Black &amp; White</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Margins (mm)</label>
+                  <input id="printMargins" class="form-control" type="number" min="2" max="35" value="12" onchange="refreshPrintPreview()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Document Selector &amp; Print Preview</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="printDocType" class="form-control" style="width:220px;" onchange="refreshPrintPreview()">
+                  <option value="gst_invoice">GST Invoice</option>
+                  <option value="customer_bill">Customer Bill</option>
+                  <option value="payment_receipt">Payment Receipt</option>
+                  <option value="product_price_list">Product Price List</option>
+                  <option value="inventory_sheet">Inventory / Stock Sheet</option>
+                  <option value="order_detail">Order Details</option>
+                  <option value="booking_confirmation">Booking Confirmation</option>
+                  <option value="daily_sales_report">Daily Sales Report</option>
+                  <option value="monthly_business_report">Monthly Business Report</option>
+                  <option value="customer_detail">Customer Details</option>
+                </select>
+                <input id="printRefId" class="form-control" style="width:160px;" placeholder="Ref ID (e.g. 105)" value="105" />
+                <button class="btn btn-secondary btn-sm" onclick="refreshPrintPreview()">👁️ Print Preview</button>
+                <button class="btn btn-primary btn-sm" onclick="executePrintJob()">🖨️ Print Document</button>
+                <button class="btn btn-success btn-sm" onclick="downloadPrintPdf()">⬇ Download PDF</button>
+              </div>
+            </div>
+            <div id="printStatusAlert" class="alert"></div>
+            <div id="printPreviewPane" style="border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; padding:16px; max-height:460px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Print History</div>
+              <button class="btn btn-secondary btn-sm" onclick="loadPrintHistory()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Document Name</th><th>Type</th><th>Date &amp; Time</th><th>Copies</th><th>Paper</th><th>Printer</th><th>Requested By</th><th>Status</th></tr></thead>
+                <tbody id="printHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 11: AGENT EXECUTION LOGS & ADMIN APPROVALS -->
+        <section id="sec-logs" class="section-panel">
+          <div class="card" id="pendingAdminsCard" style="display:none;">
+            <div class="card-header"><div class="card-title">Pending Admin Approval Requests</div></div>
+            <div id="pendingAdminsList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Agentic AI Execution Audit Logs</div>
+              <button class="btn btn-secondary btn-sm" onclick="loadAgentLogs()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Role</th><th>Agent</th><th>Tool</th><th>Status</th><th>Confirm?</th><th>ms</th></tr></thead>
+                <tbody id="agentLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="printCanvasHost"></div>
+
+  <button id="voiceFabBtn" class="voice-fab" title="Tap and speak any admin command" onclick="startGlobalVoiceAssistant()">🎙️</button>
+
+  <script>
+    window.BACKEND_STT_AVAILABLE = {{ 'true' if backend_stt_available else 'false' }};
+  </script>
+  <script src="{{ url_for('static', filename='js/bg_animation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
