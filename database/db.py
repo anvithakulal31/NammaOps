@@ -16,6 +16,12 @@ from config import Config
 _mysql_pool: pooling.MySQLConnectionPool | None = None
 
 
+def reset_mysql_pool() -> None:
+    """Clear the cached MySQL connection pool (e.g., after database fallback/switch)."""
+    global _mysql_pool
+    _mysql_pool = None
+
+
 def _get_mysql_pool() -> pooling.MySQLConnectionPool:
     global _mysql_pool
     if _mysql_pool is None:

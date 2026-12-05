@@ -15,7 +15,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from config import Config
-from database.db import execute, execute_insert, fetch_one
+from database.db import execute, execute_insert, fetch_one, reset_mysql_pool
 
 
 SQLITE_SCHEMA_SQL = """
@@ -341,13 +341,29 @@ def init_schema() -> None:
     cur.execute("SHOW TABLES LIKE 'admins'")
     if cur.fetchone():
         cur.execute("SHOW COLUMNS FROM admins LIKE 'id'")
-        if not cur.fetchone():
-            cur.close()
-            conn.close()
-            raise RuntimeError(
-                f"Database '{Config.MYSQL_DATABASE}' already contains an incompatible 'admins' table without an 'id' column "
-                "(likely from another project). Set MYSQL_DATABASE / MYSQL_URL to a clean empty database, or set DB_MODE=sqlite_test for preview."
-            )
+        has_id = bool(cur.fetchone())
+        cur.execute("SHOW COLUMNS FROM admins LIKE 'approval_status'")
+        has_status = bool(cur.fetchone())
+        if not (has_id and has_status):
+            alt_db = "nammaops"
+            if Config.MYSQL_DATABASE.lower() != alt_db:
+                try:
+                    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{alt_db}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+                    cur.execute(f"USE `{alt_db}`")
+                    Config.MYSQL_DATABASE = alt_db
+                    reset_mysql_pool()
+                except Exception as exc:
+                    cur.close()
+                    conn.close()
+                    raise RuntimeError(
+                        f"Database '{Config.MYSQL_DATABASE}' contains an incompatible 'admins' table and could not isolate into '{alt_db}': {exc}"
+                    ) from exc
+            else:
+                cur.close()
+                conn.close()
+                raise RuntimeError(
+                    f"Database '{Config.MYSQL_DATABASE}' already contains an incompatible 'admins' table without 'id'/'approval_status'."
+                )
 
     for raw_stmt in sql_text.split(";"):
         lines = [ln for ln in raw_stmt.splitlines() if not ln.lstrip().startswith("--")]
@@ -710,6 +726,28 @@ def ensure_admin_reg_otp_table() -> None:
 
 def ensure_initialized() -> None:
     """Fast idempotent schema + seed bootstrap for serverless cold starts."""
+    if Config.DB_MODE != "sqlite_test":
+        try:
+            row = fetch_one("SELECT COUNT(*) AS cnt FROM admins WHERE approval_status IS NOT NULL")
+            if row and int(row.get("cnt") or 0) > 0:
+                ensure_printing_tables()
+                ensure_admin_reg_otp_table()
+                return
+        except Exception:
+            pass
+        try:
+            init_schema()
+            ensure_printing_tables()
+            ensure_admin_reg_otp_table()
+            seed_database()
+            return
+        except Exception:
+            if not Config.IS_VERCEL:
+                raise
+            # Graceful fallback to writable /tmp SQLite if Cloud MySQL rejects CREATE DATABASE or schema init on Vercel
+            Config.DB_MODE = "sqlite_test"
+            reset_mysql_pool()
+
     try:
         row = fetch_one("SELECT COUNT(*) AS cnt FROM admins")
         if row and int(row.get("cnt") or 0) > 0:
