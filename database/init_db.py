@@ -338,8 +338,20 @@ def init_schema() -> None:
         cur_init.close()
 
     cur = conn.cursor()
+    cur.execute("SHOW TABLES LIKE 'admins'")
+    if cur.fetchone():
+        cur.execute("SHOW COLUMNS FROM admins LIKE 'id'")
+        if not cur.fetchone():
+            cur.close()
+            conn.close()
+            raise RuntimeError(
+                f"Database '{Config.MYSQL_DATABASE}' already contains an incompatible 'admins' table without an 'id' column "
+                "(likely from another project). Set MYSQL_DATABASE / MYSQL_URL to a clean empty database, or set DB_MODE=sqlite_test for preview."
+            )
+
     for raw_stmt in sql_text.split(";"):
-        stmt = raw_stmt.strip()
+        lines = [ln for ln in raw_stmt.splitlines() if not ln.lstrip().startswith("--")]
+        stmt = "\n".join(lines).strip()
         if not stmt:
             continue
         upper = stmt.upper()
