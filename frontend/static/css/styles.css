@@ -56,9 +56,9 @@ a {
 
 .auth-wrapper {
   width: 100%;
-  max-width: 980px;
+  max-width: 480px;
   display: grid;
-  grid-template-columns: 1fr 1.08fr;
+  grid-template-columns: 1fr;
   background: rgba(12, 20, 17, 0.92);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(52, 211, 153, 0.25);
