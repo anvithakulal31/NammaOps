@@ -11,7 +11,7 @@
     {
       "src": "/static/(.*)",
       "headers": {
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+        "Cache-Control": "public, max-age=0, must-revalidate"
       },
       "dest": "api/index.py"
     },

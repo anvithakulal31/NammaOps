@@ -46,6 +46,10 @@ a {
   background: linear-gradient(135deg, #060a09 0%, #0d221b 38%, #065f46 72%, #1c1917 100%);
   background-size: 320% 320%;
   animation: bgGradientFlow 12s ease infinite;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,6 +61,7 @@ a {
 .auth-wrapper {
   width: 100%;
   max-width: 440px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
   background: rgba(11, 19, 16, 0.94);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NammaOps — Sign In</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/nammaops-logo.png') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='20261205b') }}" />
 </head>
 <body class="auth-body">
   <div class="bg-ambient-layer">
@@ -44,18 +44,6 @@
         <div class="auth-links">
           <button type="button" class="link-btn" onclick="showAuthView('forgot')">Forgot Password? (Admin)</button>
           <span class="auth-register-hint">New here? <button type="button" class="link-btn" onclick="showAuthView('register')">Create Account</button></span>
-        </div>
-
-        <div class="demo-box">
-          <div class="demo-title">Demo Accounts</div>
-          <div class="demo-row">
-            <span>Admin: <code>admin@opscopilot.in</code></span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('admin@opscopilot.in','Admin@123')">Fill Admin</button>
-          </div>
-          <div class="demo-row">
-            <span>Customer: <code>ananya@example.in</code></span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemo('ananya@example.in','Customer@123')">Fill Customer</button>
-          </div>
         </div>
       </div>
 

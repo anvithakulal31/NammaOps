@@ -33,7 +33,7 @@ def create_app() -> Flask:
     )
     app.secret_key = Config.SECRET_KEY
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB upload cap
-    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 300
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = Config.IS_VERCEL
