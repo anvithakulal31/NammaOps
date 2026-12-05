@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NammaOps — Admin Control Center</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/nammaops-logo.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
@@ -18,7 +19,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="adminSidebar">
       <div class="sidebar-logo">
-        <div class="logo-badge">NO</div>
+        <img src="{{ url_for('static', filename='img/nammaops-logo.png') }}" alt="NammaOps Logo" class="logo-badge-img" />
         <div>
           <div style="font-weight:800; font-size:0.98rem;">NammaOps</div>
           <div style="font-size:0.72rem; color:#94a3b8;">Admin Control Center</div>

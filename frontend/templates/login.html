@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NammaOps — Sign In</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/nammaops-logo.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
 </head>
 <body class="auth-body">
@@ -16,12 +17,7 @@
   <main class="auth-wrapper">
     <section class="auth-card">
       <div class="auth-brand">
-        <div class="auth-logo-mark" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M7 23V9L16 17.5L25 9V23" stroke="#062219" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="16" cy="23.5" r="2.2" fill="#062219"/>
-          </svg>
-        </div>
+        <img src="{{ url_for('static', filename='img/nammaops-logo.png') }}" alt="NammaOps Logo" class="auth-logo-img" />
         <div class="auth-brand-text">
           <span class="auth-brand-name">Namma<span>Ops</span></span>
           <span class="auth-brand-tag">MSME Operations Copilot</span>

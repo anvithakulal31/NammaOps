@@ -667,6 +667,9 @@ class OperationsCopilotEndToEndTests(unittest.TestCase):
         self.assertTrue(vh.get_json()["ok"])
         with vc.get("/static/css/styles.css") as css_resp:
             self.assertEqual(css_resp.status_code, 200)
+        with vc.get("/static/img/nammaops-logo.png") as logo_resp:
+            self.assertEqual(logo_resp.status_code, 200)
+            self.assertTrue(logo_resp.data.startswith(b"\x89PNG"))
 
         # 2. Health endpoint exposes serverless readiness metadata
         health = self.app.test_client().get("/api/health").get_json()

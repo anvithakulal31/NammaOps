@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NammaOps — Customer Shopping &amp; Discovery</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/nammaops-logo.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
   {% if google_maps_key %}
   <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}"></script>
@@ -19,7 +20,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="custSidebar">
       <div class="sidebar-logo">
-        <div class="logo-badge">NO</div>
+        <img src="{{ url_for('static', filename='img/nammaops-logo.png') }}" alt="NammaOps Logo" class="logo-badge-img" />
         <div>
           <div style="font-weight:800; font-size:0.98rem;">NammaOps</div>
           <div style="font-size:0.72rem; color:#94a3b8;">Smart Local Shopping</div>
